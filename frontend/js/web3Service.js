@@ -376,12 +376,11 @@
     }
 
     var contract = await ensureContract();
-    var chainId = state.chainId;
 
-    if (chainId === null || chainId === undefined) {
-      chainId = await currentChainId();
-      state.chainId = chainId;
-    }
+    // Всегда читаем сеть из провайдера: событие chainChanged может быть
+    // пропущено, а UserState обязан отражать текущее состояние кошелька.
+    var chainId = await currentChainId();
+    state.chainId = chainId;
 
     var results = await Promise.all([
       contract.methods.isFounder(state.account).call(),
