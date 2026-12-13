@@ -319,10 +319,27 @@
     return state.contract;
   }
 
+  /**
+   * web3.eth.getChainId() в v4 может вернуть number, bigint или hex-строку.
+   */
+  function parseChainId(value) {
+    if (typeof value === 'bigint') return Number(value);
+    if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+
+    var text = String(value === null || value === undefined ? '' : value).trim();
+    if (/^0x[0-9a-f]+$/i.test(text)) return parseInt(text, 16);
+
+    var parsed = Number(text);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  }
+
   async function currentChainId() {
     var web3 = createWeb3();
-    var chainId = await web3.eth.getChainId();
-    return Number(chainId);
+    var chainId = parseChainId(await web3.eth.getChainId());
+    if (!Number.isFinite(chainId) || chainId <= 0) {
+      throw fbError('RPC_ERROR', 'Не удалось определить chainId сети из провайдера.');
+    }
+    return chainId;
   }
 
   function isCorrectChain(chainId) {
