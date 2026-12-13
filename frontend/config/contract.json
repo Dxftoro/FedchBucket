@@ -1,5 +1,6 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "address": "0x0000000000000000000000000000000000000000"
+  "address": "0x3780Ef62Ab3F791e34e704eCD0a49d8B565fd62d",
+  "deployTxHash": "0x2b445e11cd4fe6683c5c45cbe8e4a3f744d2c91ed81bd4501d3e986711c7cd22"
 }

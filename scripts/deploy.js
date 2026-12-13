@@ -95,8 +95,9 @@ async function main() {
   );
 
   const chainId = Number((await ethers.provider.getNetwork()).chainId);
+  const networkName = network.name === "testnet" ? "sepolia" : network.name;
   const contractConfig = {
-    network: network.name,
+    network: networkName,
     chainId,
     address,
   };
