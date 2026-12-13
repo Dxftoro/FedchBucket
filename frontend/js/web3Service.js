@@ -235,6 +235,18 @@
       return fbError('RPC_ERROR', 'В MetaMask уже открыт запрос. Завершите его и повторите попытку.');
     }
 
+    // Типичная ошибка web3.js, когда по адресу контракта в текущей сети нет кода
+    // (неверная сеть или устаревший адрес в config/contract.json).
+    var raw = String(error && error.message ? error.message : '');
+    if (/returned values aren't valid|could not decode|abi decoding|invalid abi/i.test(raw)) {
+      var expected = state.config && state.config.chainId ? state.config.chainId : 'из config/contract.json';
+      return fbError(
+        'RPC_ERROR',
+        'Не удалось прочитать данные контракта. Убедитесь, что MetaMask подключён к сети chainId=' +
+          expected + ' и адрес контракта в config/contract.json актуален.'
+      );
+    }
+
     return fbError('RPC_ERROR', extractReason(error) || 'Ошибка обращения к блокчейну.');
   }
 
@@ -375,12 +387,30 @@
       throw fbError('NOT_CONNECTED', 'Кошелек не подключен. Нажмите «Подключить MetaMask».');
     }
 
-    var contract = await ensureContract();
+    await loadConfig();
 
     // Всегда читаем сеть из провайдера: событие chainChanged может быть
     // пропущено, а UserState обязан отражать текущее состояние кошелька.
     var chainId = await currentChainId();
     state.chainId = chainId;
+
+    // Несовпадение сети — не ошибка (ARCHITECTURE.md §3.1): контракта в этой
+    // сети нет, поэтому чтение из него даст «Returned values aren't valid».
+    // Возвращаем пустое состояние с isCorrectNetwork = false, UI покажет баннер.
+    if (!isCorrectChain(chainId)) {
+      return {
+        address: checksum(state.account),
+        isConnected: true,
+        isFounder: false,
+        votes: 0,
+        sharePercent: 0,
+        totalVotes: 0,
+        chainId: Number(chainId),
+        isCorrectNetwork: false
+      };
+    }
+
+    var contract = await ensureContract();
 
     var results = await Promise.all([
       contract.methods.isFounder(state.account).call(),
@@ -631,6 +661,7 @@
   async function getDAOInfo() {
     return guard(async function () {
       var contract = await ensureContract();
+      await requireCorrectNetwork();
       var results = await Promise.all([
         contract.methods.getTotalVotes().call(),
         contract.methods.getFoundersCount().call(),
@@ -650,6 +681,7 @@
   async function getFoundersList() {
     return guard(async function () {
       var contract = await ensureContract();
+      await requireCorrectNetwork();
       var results = await Promise.all([
         contract.methods.getFounders().call(),
         contract.methods.getTotalVotes().call()
@@ -674,6 +706,7 @@
   async function getProposals() {
     return guard(async function () {
       var contract = await ensureContract();
+      await requireCorrectNetwork();
       var count = Number(toNumber(await contract.methods.getProposalsCount().call()));
       var account = state.account;
       var ids = [];
@@ -696,6 +729,7 @@
   async function getTransferRequests() {
     return guard(async function () {
       var contract = await ensureContract();
+      await requireCorrectNetwork();
       var count = Number(toNumber(await contract.methods.getTransferRequestsCount().call()));
 
       var totalVotes = toNumber(await contract.methods.getTotalVotes().call());
