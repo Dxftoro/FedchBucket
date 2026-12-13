@@ -1,0 +1,17 @@
+{
+  "name": "fedchbucket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FedchBucket DAO — смарт-контракт и dApp (Лабораторная работа №8)",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile",
+    "deploy:testnet": "hardhat run scripts/deploy.js --network testnet",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^16.4.5",
+    "hardhat": "^2.26.0"
+  }
+}
