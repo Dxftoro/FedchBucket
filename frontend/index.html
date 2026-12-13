@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FedchBucket — DAO учредителей</title>
+  <meta name="description" content="FedchBucket — децентрализованная организация учредителей: голосования и передача долей голосов на Ethereum.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Toasts -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 7.5C4 5.567 5.567 4 7.5 4H16.5C18.433 4 20 5.567 20 7.5V16.5C20 18.433 18.433 20 16.5 20H7.5C5.567 20 4 18.433 4 16.5V7.5Z" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 9H16M8 12H14M8 15H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FedchBucket</span>
+          <span class="brand-tag">DAO учредителей</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="wallet-pill" class="wallet-pill is-disconnected">
+          <span class="wallet-pill-dot" id="wallet-dot"></span>
+          <div class="wallet-pill-info">
+            <span class="wallet-pill-label" id="wallet-status-label">Не подключено</span>
+            <span class="wallet-pill-address" id="wallet-address">Кошелёк не подключён</span>
+          </div>
+        </div>
+        <button id="btn-connect" class="btn btn-primary" type="button">
+          <span class="btn-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 7.5C3 6.11929 4.11929 5 5.5 5H18.5C19.8807 5 21 6.11929 21 7.5V16.5C21 17.8807 19.8807 19 18.5 19H5.5C4.11929 19 3 17.8807 3 16.5V7.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M16 12H16.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="btn-label">Подключить MetaMask</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Network banner -->
+  <div id="network-banner" class="network-banner hidden" role="alert">
+    <div class="container network-banner-inner">
+      <div class="network-banner-text">
+        <strong>Неверная сеть.</strong>
+        <span id="network-banner-detail">Подключитесь к сети, указанной в конфигурации контракта.</span>
+      </div>
+      <button id="btn-switch-network" class="btn btn-sm btn-light" type="button">Переключить сеть</button>
+    </div>
+  </div>
+
+  <main class="page-main">
+    <div class="container">
+
+      <!-- Page intro / account summary -->
+      <section class="hero-card">
+        <div class="hero-copy">
+          <p class="eyebrow">Панель управления</p>
+          <h1 class="hero-title">Корпоративное управление <span class="hero-accent">FedchBucket</span></h1>
+          <p class="hero-subtitle">Создавайте голосования, принимайте решения пропорционально весу голосов и передавайте доли между учредителями — прозрачно и on-chain.</p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-card">
+            <span class="stat-label">Ваш статус</span>
+            <span class="stat-value" id="stat-role">
+              <span class="badge badge-neutral" id="badge-role">Наблюдатель</span>
+            </span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Ваши голоса</span>
+            <span class="stat-value" id="stat-votes">—</span>
+            <span class="stat-hint" id="stat-votes-hint">подключите кошелёк</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Доля от пула</span>
+            <span class="stat-value" id="stat-share">—</span>
+            <span class="stat-hint" id="stat-share-hint">от общего числа голосов</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Всего голосов в DAO</span>
+            <span class="stat-value" id="stat-total">—</span>
+            <span class="stat-hint" id="stat-founders-count">учредителей: —</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Founders -->
+      <section class="panel" id="section-founders">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Состав DAO</p>
+            <h2 class="panel-title">Учредители</h2>
+            <p class="panel-subtitle">Действующие учредители и распределение голосов.</p>
+          </div>
+          <div class="panel-meta">
+            <span class="meta-pill" id="founders-meta">0 учредителей</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table class="data-table founders-table">
+              <thead>
+                <tr>
+                  <th class="col-num">#</th>
+                  <th>Адрес</th>
+                  <th class="col-votes">Голоса</th>
+                  <th class="col-share">Доля</th>
+                  <th class="col-bar">Распределение</th>
+                </tr>
+              </thead>
+              <tbody id="founders-tbody">
+                <tr class="empty-row"><td colspan="5">
+                  <div class="empty-state">
+                    <span class="empty-icon" aria-hidden="true">◎</span>
+                    <span>Загрузка списка учредителей…</span>
+                  </div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Proposals -->
+      <section class="panel" id="section-proposals">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Решения</p>
+            <h2 class="panel-title">Голосования</h2>
+            <p class="panel-subtitle">Создавайте предложения и голосуйте. Итог подводится по дедлайну или при 100% явке.</p>
+          </div>
+          <div class="panel-meta">
+            <span class="meta-pill" id="proposals-meta">0 голосований</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="split-grid">
+            <!-- Create proposal form -->
+            <div class="card card-form">
+              <div class="card-header">
+                <h3 class="card-title">Новое голосование</h3>
+                <p class="card-subtitle">Доступно только учредителям.</p>
+              </div>
+              <form id="form-create-proposal" class="form" novalidate>
+                <div class="field">
+                  <label class="label" for="proposal-title">Заголовок / вопрос</label>
+                  <input class="input" id="proposal-title" name="title" type="text" placeholder="Например: Выбрать стратегию на квартал" maxlength="200" required>
+                </div>
+
+                <div class="field">
+                  <div class="label-row">
+                    <span class="label">Варианты ответа</span>
+                    <span class="label-hint">минимум 2</span>
+                  </div>
+                  <div id="proposal-options" class="options-list">
+                    <div class="option-row" data-option-row>
+                      <input class="input" type="text" name="option" placeholder="Вариант 1" maxlength="120" required>
+                      <button type="button" class="btn-icon-only btn-remove-option" data-remove-option aria-label="Удалить вариант" title="Удалить вариант" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                      </button>
+                    </div>
+                    <div class="option-row" data-option-row>
+                      <input class="input" type="text" name="option" placeholder="Вариант 2" maxlength="120" required>
+                      <button type="button" class="btn-icon-only btn-remove-option" data-remove-option aria-label="Удалить вариант" title="Удалить вариант" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <button type="button" id="btn-add-option" class="btn btn-ghost btn-sm btn-add-option">
+                    <span aria-hidden="true">+</span> Добавить вариант
+                  </button>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="proposal-deadline">Дата и время окончания</label>
+                  <input class="input" id="proposal-deadline" name="deadline" type="datetime-local" required>
+                  <p class="field-hint">Время указывается локально; при отправке будет переведено в unix-время с учётом времени сети.</p>
+                </div>
+
+                <div class="form-footer">
+                  <p class="form-note" id="proposal-form-note">Для создания голосования подключите кошелёк учредителя.</p>
+                  <button type="submit" class="btn btn-primary" id="btn-create-proposal">
+                    <span class="btn-label">Создать голосование</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Proposals list -->
+            <div class="card card-list">
+              <div class="card-header card-header-row">
+                <div>
+                  <h3 class="card-title">Список голосований</h3>
+                  <p class="card-subtitle">Активные и завершённые предложения.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-proposals" title="Обновить список">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M20 7V3M20 3H16M20 3L17 6C15.7 4.7 13.9 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.7 20 18.8 17.4 19.7 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  Обновить
+                </button>
+              </div>
+              <div id="proposals-list" class="proposals-list">
+                <div class="empty-state empty-state-block">
+                  <span class="empty-icon" aria-hidden="true">🗳</span>
+                  <span>Загрузка голосований…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transfer requests -->
+      <section class="panel" id="section-transfers">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Передача доли</p>
+            <h2 class="panel-title">Заявки на передачу голосов</h2>
+            <p class="panel-subtitle">Передача части или всех голосов новому учредителю. Исполнение — после согласия строго более 50% голосов.</p>
+          </div>
+          <div class="panel-meta">
+            <span class="meta-pill" id="transfers-meta">0 заявок</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="split-grid">
+            <!-- Create transfer form -->
+            <div class="card card-form">
+              <div class="card-header">
+                <h3 class="card-title">Новая заявка на передачу</h3>
+                <p class="card-subtitle">Создаёт заявку, которую должны одобрить учредители.</p>
+              </div>
+              <form id="form-create-transfer" class="form" novalidate>
+                <div class="field">
+                  <label class="label" for="transfer-to">Адрес получателя</label>
+                  <input class="input mono" id="transfer-to" name="to" type="text" placeholder="0x..." spellcheck="false" autocomplete="off" required>
+                  <p class="field-hint">Новый или существующий учредитель. Нельзя указать свой адрес.</p>
+                </div>
+                <div class="field">
+                  <label class="label" for="transfer-amount">Количество голосов</label>
+                  <input class="input" id="transfer-amount" name="amount" type="number" min="1" step="1" placeholder="Например: 10" required>
+                  <p class="field-hint" id="transfer-amount-hint">Доступно для передачи: —</p>
+                </div>
+                <div class="form-footer">
+                  <p class="form-note" id="transfer-form-note">Для создания заявки подключите кошелёк учредителя.</p>
+                  <button type="submit" class="btn btn-primary" id="btn-create-transfer">
+                    <span class="btn-label">Создать заявку</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Transfers list -->
+            <div class="card card-list">
+              <div class="card-header card-header-row">
+                <div>
+                  <h3 class="card-title">Список заявок</h3>
+                  <p class="card-subtitle">Статус одобрения и исполнения заявок.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-transfers" title="Обновить список">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M20 7V3M20 3H16M20 3L17 6C15.7 4.7 13.9 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.7 20 18.8 17.4 19.7 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  Обновить
+                </button>
+              </div>
+              <div id="transfers-list" class="transfers-list">
+                <div class="empty-state empty-state-block">
+                  <span class="empty-icon" aria-hidden="true">⇄</span>
+                  <span>Загрузка заявок…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="footer-brand">FedchBucket</span>
+        <span class="footer-sep">·</span>
+        <span class="footer-note">DAO на Ethereum / Sepolia</span>
+      </div>
+      <div class="footer-right">
+        <span class="footer-note" id="footer-network">Сеть: —</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Service layer (mock by default). Switch to web3Service.js for real network. -->
+  <!-- For real mode also include Web3.js UMD before web3Service.js:
+  <script src="https://cdn.jsdelivr.net/npm/web3@4.16.0/dist/web3.min.js"></script>
+  <script src="js/configLoader.js"></script>
+  <script src="js/web3Service.js"></script>
+  -->
+  <script src="js/mockService.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
