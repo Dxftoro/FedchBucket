@@ -2,7 +2,7 @@
   "name": "fedchbucket",
   "version": "1.0.0",
   "private": true,
-  "description": "FedchBucket DAO — смарт-контракт и dApp (Лабораторная работа №8)",
+  "description": "FedchBucket DAO — смарт-контракт учредительских голосований и dApp на Ethereum Sepolia",
   "scripts": {
     "test": "hardhat test",
     "compile": "hardhat compile",
