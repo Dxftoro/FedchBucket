@@ -814,7 +814,12 @@
     } catch (err) {
       console.error('loadAll failed:', err);
       if (!silent) {
-        toastError(err, 'Не удалось загрузить данные');
+        const e = normalizeError(err);
+        // NETWORK_MISMATCH is expected when wallet is connected to a different chain:
+        // the UI already shows the network banner/switch action.
+        if (e.code !== 'NETWORK_MISMATCH') {
+          toastError(err, 'Не удалось загрузить данные');
+        }
       }
       // Render what we can
       renderHeader();
